@@ -1,0 +1,126 @@
+# The CI gate of the exporter.
+#
+# Shape notes:
+# - permissions start empty at the workflow level; each job lifts only
+#   what it needs.
+# - Concurrency cancels in-flight runs per pull request. Runs on main
+#   never cancel: a release may be mid-flight.
+# - ci-ok is the single required status check. It succeeds only when
+#   every job before it succeeded or skipped, so jobs can be added
+#   without touching branch protection.
+name: CI
+
+permissions: {}
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly advisory sweep: cargo-deny re-checks the lockfile
+    # against the advisory database even when nothing changed.
+    - cron: "23 4 * * 1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo doc --locked --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        os: [ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo test --locked
+
+  msrv:
+    # The floor comes from rust-version in Cargo.toml. The ICU chain
+    # of rustls pins it: icu_provider 2.4 needs rustc 1.88.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the floor from the manifest
+        id: floor
+        run: echo "msrv=$(grep -oP 'rust-version = "\K[0-9.]+' Cargo.toml)" >> "$GITHUB_OUTPUT"
+      - name: Install the floor toolchain
+        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: rust@${{ steps.floor.outputs.msrv }}
+      - run: cargo +${{ steps.floor.outputs.msrv }} check --locked
+
+  supply-chain:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: cargo deny (advisories, bans, licenses, sources)
+        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: cargo-deny@0.20.2
+          fallback: none
+      - run: cargo deny --locked check
+
+  dependency-review:
+    # Rejects known-vulnerable dependencies on pull requests. The job
+    # stays skipped until the repo is public-safe; a private personal
+    # repo cannot pass it.
+    if: github.event_name == 'pull_request' && github.repository_visibility == 'public'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        with:
+          fail-on-severity: moderate
+
+  workflows:
+    # Lints this very file and the renovate config.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+      - name: zizmor (workflow security)
+        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+      - name: Validate the renovate config
+        run: |
+          pipx install check-jsonschema
+          check-jsonschema --builtin-schema vendor.renovate .github/renovate.json
+
+  ci-ok:
+    if: always()
+    needs: [lint, test, msrv, supply-chain, dependency-review, workflows]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Assert every need is green
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -e 'to_entries | all(.value.result == "success" or .value.result == "skipped")' > /dev/null
