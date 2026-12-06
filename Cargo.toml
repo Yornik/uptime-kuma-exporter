@@ -1,0 +1,39 @@
+[package]
+name = "uptime-kuma-exporter"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+description = "Prometheus exporter for Uptime Kuma: serves the status page metrics without serve in the path"
+repository = "https://github.com/Yornik/uptime-kuma-exporter"
+keywords = ["prometheus", "exporter", "uptime-kuma", "monitoring"]
+categories = ["network-programming"]
+
+[dependencies]
+axum = "0.8.9"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "signal"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+indexing_slicing = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+result_large_err = "allow"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
