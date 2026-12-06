@@ -1,0 +1,37 @@
+# The pull request title gate: conventional commits only, and the
+# single commit of a pull request must carry the same subject as the
+# title, because squash-merge turns the title into the commit that
+# release-please reads.
+name: PR title
+
+permissions: {}
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: amannn/action-semantic-pull-request@2252a14e810aa9b85c2d560bd7070c802206ecf6 # v6.1.2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          validateSingleCommit: true
+          validateSingleCommitMatchesPrTitle: true
+          types: |
+            feat
+            fix
+            docs
+            ci
+            build
+            test
+            refactor
+            chore
+            revert
+            deps
