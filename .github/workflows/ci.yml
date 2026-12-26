@@ -63,7 +63,7 @@ jobs:
         id: floor
         run: echo "msrv=$(grep -oP 'rust-version = "\K[0-9.]+' Cargo.toml)" >> "$GITHUB_OUTPUT"
       - name: Install the floor toolchain
-        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
         with:
           tool: rust@${{ steps.floor.outputs.msrv }}
       - run: cargo +${{ steps.floor.outputs.msrv }} check --locked
@@ -76,7 +76,7 @@ jobs:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: cargo deny (advisories, bans, licenses, sources)
-        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
         with:
           tool: cargo-deny@0.20.2
           fallback: none
