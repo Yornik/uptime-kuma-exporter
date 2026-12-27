@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   lint:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,7 +40,7 @@ jobs:
           RUSTDOCFLAGS: -D warnings
 
   test:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     strategy:
       matrix:
         os: [ubuntu-24.04]
@@ -54,7 +54,7 @@ jobs:
   msrv:
     # The floor comes from rust-version in Cargo.toml. The ICU chain
     # of rustls pins it: icu_provider 2.4 needs rustc 1.88.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,7 +69,7 @@ jobs:
       - run: cargo +${{ steps.floor.outputs.msrv }} check --locked
 
   supply-chain:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,7 +87,7 @@ jobs:
     # stays skipped until the repo is public-safe; a private personal
     # repo cannot pass it.
     if: github.event_name == 'pull_request' && github.repository_visibility == 'public'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:
@@ -100,7 +100,7 @@ jobs:
 
   workflows:
     # Lints this very file and the renovate config.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -117,7 +117,7 @@ jobs:
   ci-ok:
     if: always()
     needs: [lint, test, msrv, supply-chain, dependency-review, workflows]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Assert every need is green
         env:
