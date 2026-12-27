@@ -20,7 +20,7 @@ env:
 jobs:
   release-please:
     name: release-please
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
       pull-requests: write
@@ -39,7 +39,7 @@ jobs:
     name: Build, push and sign the release image
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       packages: write
@@ -136,7 +136,7 @@ jobs:
     name: Attach the SBOM to the release
     needs: [release-please, image]
     if: needs.release-please.outputs.release_created == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
       packages: read
