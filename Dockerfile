@@ -3,7 +3,7 @@
 #
 # Alpine uses musl so the release binary links statically and the final
 # runtime image can be `FROM scratch`.
-FROM rust:1.100-alpine@sha256:8d0e82abfdf9a38071e07cabc5afba4ddbe077631a80e4e742a760c38beadc33 AS build
+FROM rust:1.100-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS build
 
 # aws-lc-rs (the rustls provider reqwest pulls) builds with cmake, make, and
 # perl; musl-dev provides C headers needed by ring. ca-certificates ships a
