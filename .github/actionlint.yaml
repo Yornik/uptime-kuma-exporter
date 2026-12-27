@@ -1,0 +1,5 @@
+# Temporary allowlist until rhysd/actionlint ships built-in support for the
+# ubuntu-26.04 hosted runner label (v1.7.12 predates it).
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
